@@ -36,8 +36,13 @@ def match_file_from_id(id):
     if len(video) == 1:
         return video[0]
     else:
-        print("Found too many videos for id: " + id + ": ", len(video), "\n", "\n".join(video))
-        exit()
+        while len(video) > 1:
+            print("Found too many videos for id: " + id + ": ", len(video), "\n", "\n".join(video), "\nwaiting for joining...")
+            time.sleep(0.1)
+            video = glob(temp_videos + id + " *.*")
+        return video[0]
+
+
 
 def get_next_song(loaded_songs):
     queue = get_queue()
