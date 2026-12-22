@@ -1,14 +1,20 @@
-import uvicorn
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from glob import glob
-from configparser import ConfigParser
 import os
 import subprocess
+import uvicorn
 
-class SongId(BaseModel):
+from configparser import ConfigParser
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from glob import glob
+from pydantic import BaseModel
+
+from utils import pitch_shift_video
+
+
+
+class SongRequest(BaseModel):
     song_id : str
+    pitch: int = 0
 
 app = FastAPI()
 
@@ -75,7 +81,6 @@ def get_queue():
             return songs_in_queue
         else:
             temp_video_files = glob(temp_videos + "*.*")
-            print(temp_video_files)
             queue = list(map(
                 lambda id: list(filter(
                     lambda y: id in y,
@@ -111,25 +116,43 @@ def get_current_song():
         return 400
 
 @app.post("/add_to_queue")
-def add_to_queue(song: SongId):
+def add_to_queue(song: SongRequest):
     song_id = song.song_id
+    pitch = song.pitch
     try:
-        queue_file = open(cfg["queue_path"], "a")
         if not use_online_mode:
+            queue_file = open(cfg["queue_path"], "a")
             queue_file.write(str([x["id"] for x in memory_db["songs"] if x["id"] == int(song_id)][-1]) + "\n")
+            queue_file.close()
         else:
-            queue_file.write(song_id.rsplit('/', 1)[-1] + "\n")
             if not os.path.isdir(temp_videos):
                 os.mkdir(temp_videos)
-            subprocess.Popen([
+            result = subprocess.run([
                 "yt-dlp",
                 "--remote-components", "ejs:github", 
                 song_id,
-                "-f", "bv*[height<=720]+ba/b[height<=720]",
-                "-o", temp_videos + "%(id)s %(title)s.%(ext)s"
-            ])
-            
-        queue_file.close()
+                "-f", "bv*[height<=720][vcodec^=avc]+ba[acodec^=mp4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba",
+                "--merge-output-format", "mp4",
+                "-o", temp_videos + "%(id)s %(title)s.%(ext)s",
+                "--print", "after_move:filepath",
+                "--no-simulate"
+                ],
+                capture_output=True,
+                text=True,
+                check=True
+            )
+
+            if pitch != 0:
+                downloaded_file = result.stdout.strip()
+                shifted_file = pitch_shift_video(downloaded_file, pitch)
+                queue_file = open(cfg["queue_path"], "a")
+                queue_file.write(str(pitch) + "_" + song_id.rsplit('/', 1)[-1] + "\n")
+                queue_file.close()
+            else:
+                queue_file = open(cfg["queue_path"], "a")
+                queue_file.write(song_id.rsplit('/', 1)[-1] + "\n")
+                queue_file.close()
+
         return 200
     except Exception as e:
         print(e)

@@ -17,6 +17,7 @@ To switch the mode of operation, you need to edit the `online_mode ` parameter i
 Before you try to run the app, make sure to have all of the following packages installed:
 - [deno](https://docs.deno.com/runtime/getting_started/installation/) (only needed for yt-dlp)
 - [FastAPI](https://pypi.org/project/fastapi/)
+- [Pedalboard] (https://pypi.org/project/pedalboard/)
 - [pydantic](https://pypi.org/project/pydantic/)
 - [python-vlc](https://pypi.org/project/python-vlc/)
 - [uvicorn](https://pypi.org/project/uvicorn/)

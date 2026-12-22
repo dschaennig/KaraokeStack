@@ -37,9 +37,9 @@ const fetchCurrentSong = async (setter) => {
 };
 
 
-const addSongToQueue = async (songId) => {
+const addSongToQueue = async (songId, pitch = 0) => {
   try {
-    await api.post('/add_to_queue', {'song_id' : songId.toString()});
+    await api.post('/add_to_queue', {'song_id' : songId.toString(), 'pitch' : pitch});
     return 200;
   } catch (error) {
     console.log("Error adding song:", error);
